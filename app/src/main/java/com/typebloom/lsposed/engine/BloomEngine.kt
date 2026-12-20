@@ -263,8 +263,7 @@ class BloomEngine(
                 idx + 1
             }
             val chStr = newText.substring(idx, charEnd)
-            if (chStr != "
-" && chStr != "") {
+            if (chStr.isNotEmpty() && chStr[0].code != 10 && chStr[0].code != 13) {
                 var span: HiddenAnimSpan? = null
                 if (editable != null && charEnd <= editable.length) {
                     runCatching {
