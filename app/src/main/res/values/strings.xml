@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TypeBloom</string>
+    <string name="xposed_description">Animacje pisania, elastyczny kursor, mnożnik combo (x2, x3...) i cząsteczki usuwania dla pól tekstowych</string>
+    <string name="tab_preview">Podgląd</string>
+    <string name="tab_settings">Ustawienia</string>
+    <string name="tab_apps">Aplikacje</string>
+</resources>

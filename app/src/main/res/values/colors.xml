@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_bg">#1B1226</color>
+    <color name="bg_main">#120D1B</color>
+    <color name="bg_card">#1D1629</color>
+    <color name="bg_card_stroke">#332847</color>
+    <color name="accent_pink">#F4B6D6</color>
+    <color name="accent_pink_dark">#C97DA7</color>
+    <color name="accent_violet">#9E86FF</color>
+    <color name="text_primary">#F7F2FA</color>
+    <color name="text_secondary">#B5A8C7</color>
+    <color name="status_active">#6EE7B7</color>
+    <color name="status_inactive">#FBBF24</color>
+</resources>

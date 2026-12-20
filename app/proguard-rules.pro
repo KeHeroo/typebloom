@@ -1,0 +1,3 @@
+-keep class com.typebloom.lsposed.xposed.** { *; }
+-keep class com.typebloom.lsposed.engine.** { *; }
+-keep class com.typebloom.lsposed.config.** { *; }
