@@ -5,7 +5,7 @@ import android.graphics.Color
 
 data class BloomConfig(
     val masterEnabled: Boolean = true,
-    val useWhitelist: Boolean = true,
+    val useWhitelist: Boolean = false,
     val enabledPackages: Set<String> = emptySet(),
 
     // Colors

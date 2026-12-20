@@ -3,6 +3,7 @@ package com.typebloom.lsposed.xposed
 import android.graphics.Canvas
 import android.graphics.Rect
 import android.os.SystemClock
+import android.view.View
 import android.widget.EditText
 import android.widget.TextView
 import com.typebloom.lsposed.config.BloomConfig
@@ -33,7 +34,6 @@ class TypeBloomHook : IXposedHookLoadPackage {
         val pkg = lpparam.packageName ?: return
         targetPackage = pkg
 
-        // Mark module as active inside our own settings app (PreviewFragment attaches engine directly)
         if (pkg == BloomConfig.MODULE_PACKAGE) {
             runCatching {
                 XposedHelpers.findAndHookMethod(
@@ -50,7 +50,6 @@ class TypeBloomHook : IXposedHookLoadPackage {
             return
         }
 
-        // Skip Android framework system server
         if (pkg == "android") return
 
         initPrefs()
@@ -64,7 +63,7 @@ class TypeBloomHook : IXposedHookLoadPackage {
             xPrefs = prefs
             reloadConfig(force = true)
         }.onFailure {
-            XposedBridge.log("$TAG: failed to init XSharedPreferences: ${it.message}")
+            XposedBridge.log("$TAG: XSharedPreferences init failed: ${it.message}")
         }
     }
 
@@ -105,35 +104,40 @@ class TypeBloomHook : IXposedHookLoadPackage {
         }
     }
 
+    private fun hookSafe(name: String, block: () -> Unit) {
+        runCatching(block).onFailure {
+            XposedBridge.log("$TAG: hook $name failed in $targetPackage: ${it.message}")
+        }
+    }
+
     private fun hookTextView() {
-        runCatching {
-            // 1. onAttachedToWindow
+        hookSafe("onAttachedToWindow") {
             XposedHelpers.findAndHookMethod(
                 TextView::class.java,
                 "onAttachedToWindow",
                 object : XC_MethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {
-                        runCatching {
-                            getOrCreateEngine(param.thisObject)?.onAttached()
-                        }
+                        if (param.thisObject !is EditText) return
+                        runCatching { getOrCreateEngine(param.thisObject)?.onAttached() }
                     }
                 }
             )
+        }
 
-            // 2. onDetachedFromWindow
+        hookSafe("onDetachedFromWindow") {
             XposedHelpers.findAndHookMethod(
-                TextView::class.java,
+                View::class.java,
                 "onDetachedFromWindow",
                 object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
-                        runCatching {
-                            getExistingEngine(param.thisObject)?.onDetached()
-                        }
+                        if (param.thisObject !is EditText) return
+                        runCatching { getExistingEngine(param.thisObject)?.onDetached() }
                     }
                 }
             )
+        }
 
-            // 3. onFocusChanged
+        hookSafe("onFocusChanged") {
             XposedHelpers.findAndHookMethod(
                 TextView::class.java,
                 "onFocusChanged",
@@ -142,12 +146,12 @@ class TypeBloomHook : IXposedHookLoadPackage {
                 Rect::class.java,
                 object : XC_MethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {
+                        if (param.thisObject !is EditText) return
                         runCatching {
                             val focused = param.args[0] as? Boolean ?: false
                             if (focused) {
                                 reloadConfig(force = true)
-                                val cfg = cachedConfig
-                                if (!cfg.isPackageAllowed(targetPackage)) {
+                                if (!cachedConfig.isPackageAllowed(targetPackage)) {
                                     getExistingEngine(param.thisObject)?.onDetached()
                                     return
                                 }
@@ -159,8 +163,9 @@ class TypeBloomHook : IXposedHookLoadPackage {
                     }
                 }
             )
+        }
 
-            // 4. onTextChanged
+        hookSafe("onTextChanged") {
             XposedHelpers.findAndHookMethod(
                 TextView::class.java,
                 "onTextChanged",
@@ -170,6 +175,7 @@ class TypeBloomHook : IXposedHookLoadPackage {
                 Int::class.javaPrimitiveType,
                 object : XC_MethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {
+                        if (param.thisObject !is EditText) return
                         runCatching {
                             val text = param.args[0] as? CharSequence
                             getOrCreateEngine(param.thisObject)?.onTextChanged(text)
@@ -177,8 +183,9 @@ class TypeBloomHook : IXposedHookLoadPackage {
                     }
                 }
             )
+        }
 
-            // 5. onSelectionChanged
+        hookSafe("onSelectionChanged") {
             XposedHelpers.findAndHookMethod(
                 TextView::class.java,
                 "onSelectionChanged",
@@ -186,6 +193,7 @@ class TypeBloomHook : IXposedHookLoadPackage {
                 Int::class.javaPrimitiveType,
                 object : XC_MethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {
+                        if (param.thisObject !is EditText) return
                         runCatching {
                             val s = param.args[0] as? Int ?: 0
                             val e = param.args[1] as? Int ?: 0
@@ -194,14 +202,16 @@ class TypeBloomHook : IXposedHookLoadPackage {
                     }
                 }
             )
+        }
 
-            // 6. onDraw
+        hookSafe("onDraw") {
             XposedHelpers.findAndHookMethod(
                 TextView::class.java,
                 "onDraw",
                 Canvas::class.java,
                 object : XC_MethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {
+                        if (param.thisObject !is EditText) return
                         runCatching {
                             val canvas = param.args[0] as? Canvas ?: return
                             val cfg = reloadConfig(force = false)
@@ -211,8 +221,8 @@ class TypeBloomHook : IXposedHookLoadPackage {
                     }
                 }
             )
-        }.onFailure {
-            XposedBridge.log("$TAG: Error hooking TextView in $targetPackage: ${it.message}")
         }
+
+        XposedBridge.log("$TAG: loaded in $targetPackage (allowed=${cachedConfig.isPackageAllowed(targetPackage)})")
     }
 }
